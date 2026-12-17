@@ -1,0 +1,544 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXORA | Admin Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#0a0a0a;--panel:#171717;--pink:#e91e63;
+ --border:#303030;--muted:#999;--white:#fff;
+}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:Arial,sans-serif;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+#loginBox{
+ width:calc(100% - 30px);max-width:400px;
+ margin:10vh auto;background:var(--panel);
+ border:1px solid var(--border);border-radius:15px;
+ padding:35px;box-shadow:0 15px 50px #0008;
+}
+.logo{color:var(--pink);font-size:30px;font-weight:bold;
+ text-align:center;letter-spacing:3px}
+#loginBox h2{text-align:center}
+.subtitle{text-align:center;color:var(--muted);margin-bottom:25px}
+label{display:block;margin:15px 0 8px}
+input,select{
+ background:#222;color:white;border:1px solid #444;
+ border-radius:7px;padding:12px;outline:none;
+}
+input:focus,select:focus{border-color:var(--pink)}
+#loginBox input{width:100%}
+.btn{
+ background:var(--pink);border:0;border-radius:7px;
+ padding:12px 18px;color:white;font-weight:bold;
+}
+.btn:hover{background:#c2185b}
+#loginBox .btn{width:100%;margin-top:22px}
+#error{color:#ff7777;text-align:center;font-size:14px}
+#app{display:none;min-height:100vh}
+.sidebar{
+ width:235px;background:#111;border-right:1px solid var(--border);
+ position:fixed;inset:0 auto 0 0;padding:25px 16px;
+}
+.brand{font-size:25px;font-weight:bold;letter-spacing:3px;
+ color:var(--pink);padding:5px 12px 35px}
+.nav-label{font-size:11px;color:#777;padding:10px 12px}
+.nav-btn{
+ display:block;width:100%;text-align:left;color:#bbb;
+ background:transparent;border:0;border-radius:8px;
+ padding:14px 13px;margin:5px 0;
+}
+.nav-btn:hover,.nav-btn.active{
+ background:#321522;color:#ff5b93;
+}
+.sidebar-bottom{
+ position:absolute;bottom:20px;left:16px;right:16px;
+}
+.logout{width:100%;background:#292929}
+.main{margin-left:235px;padding:30px;max-width:1500px}
+.topbar{display:flex;justify-content:space-between;
+ align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:28px}
+.topbar h1{margin:0;color:var(--pink)}
+.muted{color:var(--muted)}
+.page{display:none}
+.page.active{display:block}
+.stats{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:16px;margin:25px 0;
+}
+.stat,.panel{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:12px;padding:21px;
+}
+.stat span{color:var(--muted)}
+.stat strong{display:block;color:var(--pink);
+ font-size:30px;margin-top:12px}
+.panel{margin-bottom:20px}
+.panel h2{margin-top:0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.toolbar input{flex:1;min-width:180px}
+.inquiry{
+ border:1px solid var(--border);border-radius:10px;
+ padding:18px;margin-bottom:14px;background:#141414;
+}
+.inquiry h3{color:var(--pink);margin-top:0}
+.meta{color:var(--muted);font-size:13px}
+.message{white-space:pre-wrap;overflow-wrap:anywhere}
+.inquiry-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.inquiry-actions button{padding:9px 12px}
+.status-select{max-width:180px}
+.delete{background:#8b2525}
+.view-btn{background:#333}
+.empty{color:var(--muted)}
+.chart-row{display:grid;grid-template-columns:120px 1fr 35px;
+ align-items:center;gap:12px;margin:19px 0}
+.track{height:12px;background:#292929;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:var(--pink);border-radius:20px;
+ transition:width .3s}
+.modal{
+ display:none;position:fixed;inset:0;background:#000b;
+ z-index:10;align-items:center;justify-content:center;padding:18px;
+}
+.modal.open{display:flex}
+.modal-box{
+ background:#191919;border:1px solid #444;border-radius:14px;
+ width:100%;max-width:600px;max-height:85vh;overflow:auto;padding:25px;
+}
+.modal-head{display:flex;justify-content:space-between;gap:15px}
+.close-btn{background:#333;border:0;color:white;border-radius:6px;
+ padding:8px 12px;height:35px}
+.modal-content p{overflow-wrap:anywhere}
+@media(max-width:750px){
+ .sidebar{position:static;width:100%;padding:12px}
+ .brand{padding:8px 10px 15px}
+ .nav-label,.sidebar-bottom{display:none}
+ .nav-links{display:flex;gap:5px;overflow-x:auto}
+ .nav-btn{white-space:nowrap;width:auto;margin:0;padding:11px}
+ .main{margin-left:0;padding:18px}
+ .stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:430px){
+ .stats{grid-template-columns:1fr}
+ .chart-row{grid-template-columns:95px 1fr 25px;gap:7px}
+}
+/* TOAST NOTIFICATION */
+#toast {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: #e91e63;
+    color: white;
+    padding: 15px 22px;
+    border-radius: 9px;
+    font-weight: bold;
+    box-shadow: 0 5px 20px #0008;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 100;
+}
+
+#toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginBox">
+ <div class="logo">NEXORA</div>
+ <h2>Admin Login</h2>
+ <p class="subtitle">Sign in to manage inquiries</p>
+ <form id="loginForm">
+  <label for="username">Username</label>
+  <input id="username" type="text" required autocomplete="username"
+   placeholder="Enter username">
+  <label for="password">Password</label>
+  <input id="password" type="password" required
+   autocomplete="current-password" placeholder="Enter password">
+  <button class="btn" type="submit">LOGIN</button>
+  <p id="error" role="alert"></p>
+ </form>
+</div>
+
+<!-- ADMIN APP -->
+<div id="app">
+ <aside class="sidebar">
+  <div class="brand">NEXORA</div>
+  <div class="nav-label">MAIN MENU</div>
+  <nav class="nav-links">
+   <button class="nav-btn active" data-page="overview">▦ Dashboard</button>
+   <button class="nav-btn" data-page="inquiries">✉ Inquiries</button>
+   <button class="nav-btn" data-page="analytics">▥ Analytics</button>
+  </nav>
+  <div class="sidebar-bottom">
+   <button class="btn logout" id="logoutBtn">Logout ↗</button>
+  </div>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   <div>
+    <h1 id="pageTitle">Dashboard</h1>
+    <p class="muted">Welcome to NEXORA Admin Panel</p>
+   </div>
+   <button class="btn" id="refreshBtn">↻ Refresh</button>
+  </header>
+
+  <!-- OVERVIEW -->
+  <section class="page active" id="overview">
+   <div class="stats">
+    <div class="stat">Total Inquiries<strong id="totalCount">0</strong></div>
+    <div class="stat">New Inquiries<strong id="newCount">0</strong></div>
+    <div class="stat">Completed<strong id="completedCount">0</strong></div>
+   </div>
+   <div class="panel">
+    <h2>Recent Inquiries</h2>
+    <div id="recentList"></div>
+   </div>
+  </section>
+
+  <!-- INQUIRIES -->
+  <section class="page" id="inquiries">
+   <div class="panel">
+    <h2>Customer Inquiries</h2>
+    <div class="toolbar">
+     <input id="searchInput" type="search" placeholder="Search name, email, phone...">
+     <select id="statusFilter">
+      <option value="all">All Statuses</option>
+      <option>New</option>
+      <option>Contacted</option>
+      <option>In Progress</option>
+      <option>Completed</option>
+      <option>Rejected</option>
+     </select>
+     <button class="btn" id="exportBtn" type="button">
+    ↓ Export CSV
+</button>
+    </div>
+    <div id="inquiriesList"></div>
+   </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section class="page" id="analytics">
+   <div class="stats">
+    <div class="stat">Total<strong id="analyticsTotal">0</strong></div>
+    <div class="stat">In Progress<strong id="progressCount">0</strong></div>
+    <div class="stat">Rejected<strong id="rejectedCount">0</strong></div>
+   </div>
+   <div class="panel">
+    <h2>Inquiry Status Analytics</h2>
+    <p class="muted">Status-wise customer inquiry overview</p>
+    <div id="chart"></div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<!-- VIEW DETAILS POPUP -->
+<div class="modal" id="detailsModal" role="dialog" aria-modal="true"
+ aria-labelledby="modalName">
+ <div class="modal-box">
+  <div class="modal-head">
+   <h2 id="modalName">Inquiry Details</h2>
+   <button class="close-btn" id="closeModal">✕</button>
+  </div>
+  <div class="modal-content" id="modalContent"></div>
+ </div>
+</div>
+
+<script>
+// DEMO ONLY: credentials are visible in page source.
+const ADMIN_USERNAME = 'admin';
+const ADMIN_PASSWORD = 'Nexora@123';
+
+const $ = id => document.getElementById(id);
+const statuses = ['New','Contacted','In Progress','Completed','Rejected'];
+
+let inquiriesData = [];
+
+function getInquiries(){
+ return inquiriesData;
+}
+
+function saveInquiries(items){
+ inquiriesData = items;
+}
+
+async function loadInquiries(){
+ try{
+  const response = await fetch('http://127.0.0.1:5000/api/inquiries');
+
+  if(!response.ok){
+   throw new Error('Database se data load nahi hua');
+  }
+
+  inquiriesData = await response.json();
+  renderDashboard();
+
+ }catch(error){
+  console.error('Error loading inquiries:', error);
+  showToast('Database se enquiries load nahi hui', 'error');
+ }
+}
+
+function escapeHTML(value){
+ return String(value ?? '').replace(/[&<>"']/g,char=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ })[char]);
+}
+
+function getStatus(item){
+ return statuses.includes(item.status) ? item.status : 'New';
+}
+
+function showDashboard(){
+ $('loginBox').style.display='none';
+ $('app').style.display='block';
+ loadInquiries();
+}
+
+$('loginForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ if($('username').value.trim()===ADMIN_USERNAME &&
+    $('password').value===ADMIN_PASSWORD){
+  sessionStorage.setItem('nexora_admin_logged_in','true');
+  $('error').textContent='';
+  showDashboard();
+ }else{
+  $('error').textContent='Incorrect username or password!';
+ }
+});
+
+$('logoutBtn').addEventListener('click',()=>{
+ sessionStorage.removeItem('nexora_admin_logged_in');
+ $('app').style.display='none';
+ $('loginBox').style.display='block';
+ $('loginForm').reset();
+});
+
+function switchPage(page){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ $(page).classList.add('active');
+ document.querySelectorAll('.nav-btn').forEach(b=>{
+  b.classList.toggle('active',b.dataset.page===page);
+ });
+ $('pageTitle').textContent={
+  overview:'Dashboard',inquiries:'Inquiries',analytics:'Analytics'
+ }[page];
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+ btn.addEventListener('click',()=>switchPage(btn.dataset.page));
+});
+
+function inquiryCard(item){
+ const id=escapeHTML(item.id);
+ return `
+ <article class="inquiry">
+  <h3>${escapeHTML(item.name || 'Unnamed')}</h3>
+  <p class="meta">${escapeHTML(item.date || 'Date not available')}</p>
+  <p><b>Email:</b> ${escapeHTML(item.email)}</p>
+  <p><b>Service:</b> ${escapeHTML(item.service)}</p>
+  <p><b>Status:</b> ${escapeHTML(getStatus(item))}</p>
+  <div class="inquiry-actions">
+   <button class="btn view-btn" data-action="view" data-id="${id}">View Details</button>
+   <select class="status-select" data-action="status" data-id="${id}"
+    aria-label="Change inquiry status">
+    ${statuses.map(s=>`<option ${getStatus(item)===s?'selected':''}>${s}</option>`).join('')}
+   </select>
+   <button class="btn delete" data-action="delete" data-id="${id}">Delete</button>
+  </div>
+ </article>`;
+}
+// TOAST NOTIFICATION
+let toastTimer;
+
+function showToast(message) {
+    const toast = document.getElementById('toast');
+
+    toast.textContent = message;
+    toast.classList.add('show');
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+    }, 2500);
+}
+
+function renderDashboard(){
+ const items=getInquiries();
+ const count=status=>items.filter(x=>getStatus(x)===status).length;
+
+ $('totalCount').textContent=items.length;
+ $('newCount').textContent=count('New');
+ $('completedCount').textContent=count('Completed');
+ $('analyticsTotal').textContent=items.length;
+ $('progressCount').textContent=count('In Progress');
+ $('rejectedCount').textContent=count('Rejected');
+
+ const recent=[...items].reverse().slice(0,5);
+ $('recentList').innerHTML=recent.length
+  ?recent.map(inquiryCard).join('')
+  :'<p class="empty">No inquiries received yet.</p>';
+
+ const search=$('searchInput').value.toLowerCase();
+ const filter=$('statusFilter').value;
+
+ const filtered=items.filter(item=>{
+  const text=[item.name,item.email,item.company,item.phone,
+   item.service,item.message].join(' ').toLowerCase();
+  return text.includes(search) && (filter==='all'||getStatus(item)===filter);
+ }).reverse();
+
+ $('inquiriesList').innerHTML=filtered.length
+  ?filtered.map(inquiryCard).join('')
+  :'<p class="empty">No inquiries found.</p>';
+
+ const chart=$('chart');
+ chart.innerHTML=statuses.map(status=>{
+  const value=count(status);
+  const percent=items.length ? (value/items.length)*100 : 0;
+  return `<div class="chart-row">
+   <span>${status}</span>
+   <div class="track"><div class="bar" style="width:${percent}%"></div></div>
+   <b>${value}</b>
+  </div>`;
+ }).join('');
+}
+
+// Handle buttons and status dropdowns in inquiry cards
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-action]');
+ if(!button)return;
+ const action=button.dataset.action;
+ const id=button.dataset.id;
+ const items=getInquiries();
+ const item=items.find(x=>String(x.id)===id);
+ if(!item)return;
+
+ if(action==='delete'){
+  if(!confirm('Delete this inquiry?'))return;
+  saveInquiries(items.filter(x=>String(x.id)!==id));
+ renderDashboard();
+  showToast('Inquiry deleted successfully!');
+ }
+ if(action==='view')openDetails(item);
+});
+
+document.addEventListener('change',e=>{
+ const select=e.target.closest('select[data-action="status"]');
+ if(!select)return;
+ const items=getInquiries();
+ const item=items.find(x=>String(x.id)===select.dataset.id);
+ if(!item)return;
+ if(statuses.includes(select.value)){
+  item.status=select.value;
+  saveInquiries(items);
+  renderDashboard();
+  showToast('Inquiry status updated!');
+ }
+});
+
+$('searchInput').addEventListener('input',renderDashboard);
+$('statusFilter').addEventListener('change',renderDashboard);
+$('refreshBtn').addEventListener('click',renderDashboard);
+// EXPORT INQUIRIES TO CSV
+function exportCSV() {
+    const items = getInquiries();
+
+    if (!items.length) {
+        alert('No inquiries available to export!');
+        return;
+    }
+
+    const headers = [
+        'Name', 'Email', 'Company', 'Phone',
+        'Service', 'Message', 'Date', 'Status'
+    ];
+
+    const rows = items.map(item => [
+        item.name,
+        item.email,
+        item.company,
+        item.phone,
+        item.service,
+        item.message,
+        item.date,
+        getStatus(item)
+    ]);
+
+    function csvCell(value) {
+        return '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    }
+
+    const csv = [headers, ...rows]
+        .map(row => row.map(csvCell).join(','))
+        .join('\r\n');
+
+    const blob = new Blob(
+        ['\uFEFF' + csv],
+        { type: 'text/csv;charset=utf-8;' }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'NEXORA_Inquiries.csv';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+}
+
+$('exportBtn').addEventListener('click', exportCSV);
+
+function openDetails(item){
+ $('modalName').textContent=item.name || 'Inquiry Details';
+ $('modalContent').innerHTML=`
+  <p><b>Name:</b> ${escapeHTML(item.name)}</p>
+  <p><b>Email:</b> ${escapeHTML(item.email)}</p>
+  <p><b>Company:</b> ${escapeHTML(item.company)}</p>
+  <p><b>Phone:</b> ${escapeHTML(item.phone)}</p>
+  <p><b>Service:</b> ${escapeHTML(item.service)}</p>
+  <p><b>Date:</b> ${escapeHTML(item.date)}</p>
+  <p><b>Status:</b> ${escapeHTML(getStatus(item))}</p>
+  <p><b>Message:</b></p>
+  <p class="message">${escapeHTML(item.message)}</p>`;
+ $('detailsModal').classList.add('open');
+}
+
+function closeDetails(){
+ $('detailsModal').classList.remove('open');
+}
+$('closeModal').addEventListener('click',closeDetails);
+$('detailsModal').addEventListener('click',e=>{
+ if(e.target===$('detailsModal'))closeDetails();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeDetails();
+});
+
+if(sessionStorage.getItem('nexora_admin_logged_in')==='true'){
+ showDashboard();
+}
+</script>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
